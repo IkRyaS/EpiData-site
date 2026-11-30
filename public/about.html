@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EpiData - карта ОРВИ и гриппа Ульяновской области</title>
+<meta name="description" content="EpiData: карта ОРВИ и гриппа Ульяновской области по официальным данным с прогнозом на 1-2 недели. Проект акселератора ULSU.Tech, УлГУ.">
+<meta property="og:title" content="EpiData">
+<meta property="og:description" content="Комплексная система анализа медицинских рисков и симуляции эпидемий">
+<meta property="og:image" content="assets/og.jpg">
+<link rel="icon" href="assets/logo.jpg">
+<style>
+  :root {
+    --ink: #252B36; --ink-2: #3A4250; --mint: #1FA971; --mint-d: #13804F; --mint-bg: #EAF8F1;
+    --grey: #5B6475; --line: #DCE1E8; --bg: #FFFFFF; --soft: #F4F6F9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Inter", "Segoe UI", Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55; font-size: 17px; }
+  img { max-width: 100%; display: block; }
+  a { color: var(--mint-d); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header.top { position: sticky; top: 0; z-index: 10; background: rgba(37,43,54,.96); backdrop-filter: blur(6px); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; font-size: 20px; }
+  .brand img { width: 44px; height: 28px; object-fit: cover; border-radius: 4px; }
+  nav a { color: #C9D2DD; text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: #fff; }
+  .hero { background: var(--ink); color: #fff; padding: 72px 0 84px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  .tag { display: inline-block; background: rgba(31,169,113,.18); color: #7BE0B2; padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-bottom: 18px; }
+  h1 { font-size: 46px; line-height: 1.12; margin: 0 0 18px; letter-spacing: -.5px; }
+  h1 span { color: var(--mint); }
+  .lead { font-size: 19px; color: #C9D2DD; margin: 0 0 28px; }
+  .btn { display: inline-block; background: var(--mint); color: #fff; text-decoration: none; padding: 13px 24px; border-radius: 8px; font-weight: 600; margin-right: 10px; }
+  .btn.ghost { background: transparent; border: 1px solid #5B6475; color: #fff; }
+  .hero img { border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  section { padding: 76px 0; }
+  section.alt { background: var(--soft); }
+  h2 { font-size: 34px; margin: 0 0 12px; letter-spacing: -.3px; }
+  .sub { color: var(--grey); margin: 0 0 40px; max-width: 760px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 26px; }
+  .card h3 { margin: 6px 0 8px; font-size: 20px; }
+  .card p { margin: 0; color: var(--ink-2); }
+  .num { font-size: 40px; font-weight: 800; color: var(--mint); line-height: 1; }
+  .feature { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; margin-bottom: 64px; }
+  .feature:last-child { margin-bottom: 0; }
+  .feature.rev .txt { order: 2; }
+  .feature img { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(37,43,54,.08); }
+  .feature h3 { font-size: 26px; margin: 0 0 12px; }
+  ul.check { padding: 0; list-style: none; margin: 16px 0 0; }
+  ul.check li { padding-left: 26px; position: relative; margin-bottom: 8px; }
+  ul.check li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; }
+  td.n { font-weight: 700; color: var(--mint-d); }
+  .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .who .card { border-top: 4px solid var(--mint); }
+  .team .card { text-align: left; }
+  .team .role { color: var(--mint-d); font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .road .card { position: relative; }
+  .road .when { font-weight: 700; color: var(--mint-d); font-size: 15px; }
+  .cta { background: var(--ink); color: #fff; border-radius: 16px; padding: 48px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: center; }
+  .cta p { color: #C9D2DD; }
+  .cta ul { margin: 0; padding-left: 20px; color: #C9D2DD; }
+  .note { font-size: 14px; color: var(--grey); margin-top: 18px; }
+  footer { padding: 34px 0; color: var(--grey); font-size: 14px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 900px) {
+    .hero .wrap, .feature, .cta { grid-template-columns: 1fr; }
+    .feature.rev .txt { order: 0; }
+    .grid3, .who, .road { grid-template-columns: 1fr; }
+    h1 { font-size: 34px; } h2 { font-size: 28px; }
+    nav { display: none; }
+    section { padding: 56px 0; } .cta { padding: 30px; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="assets/logo.jpg" alt="">EpiData</a>
+  <nav><a href="#problem">Проблема</a><a href="#product">Продукт</a><a href="#who">Для кого</a><a href="#team">Команда</a><a href="#contact">Связаться</a></nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div>
+    <div class="tag">Проект акселератора ULSU.Tech, HealthNet</div>
+    <h1>Карта ОРВИ и гриппа <span>Ульяновской области</span></h1>
+    <p class="lead">EpiData показывает по районам области, насколько сейчас много ОРВИ и гриппа, что будет в ближайшие 1-2 недели и что делать. Только официальные данные и обезличенные данные медицинских организаций.</p>
+    <a class="btn" href="index.html">Открыть карту</a><a class="btn ghost" href="#contact">Стать партнёром</a>
+  </div>
+  <img src="assets/map.jpg" alt="Карта: Ульяновская область и город, ОРВИ и грипп">
+</div></div>
+
+<section id="problem"><div class="wrap">
+  <h2>Проблема</h2>
+  <p class="sub">Сейчас о заболеваниях узнают из новостей, соцсетей, от знакомых и врачей, а чаще всего - когда уже заболели. Официальные сводки выходят текстом, без карты и без ответа на вопрос «что мне делать».</p>
+  <div class="grid3">
+    <div class="card"><div class="num">1 раз</div><h3>в неделю</h3><p>Роспотребнадзор публикует сводку по ОРВИ и гриппу: число случаев и превышение порогов, текстом.</p></div>
+    <div class="card"><div class="num">0 карт</div><h3>для жителя</h3><p>Нет наглядной карты по районам области с прогнозом, как у погоды.</p></div>
+    <div class="card"><div class="num">Кто в риске</div><h3>не знает об этом</h3><p>Пожилые, беременные, люди с хроническими болезнями узнают о подъёме слишком поздно, чтобы привиться или поберечься.</p></div>
+  </div>
+</div></section>
+
+<section id="product" class="alt"><div class="wrap">
+  <h2>Продукт</h2>
+  <p class="sub">Веб-приложение для компьютера и телефона. Ставится на главный экран как обычное приложение.</p>
+
+  <div class="feature">
+    <div class="txt">
+      <h3>Карта по районам и городам области</h3>
+      <p>Уровень ОРВИ и гриппа по неделям относительно среднемноголетнего уровня, прогноз на 1-2 недели и совет, что делать при этом уровне. Демо на синтетических данных показывает, как карта выглядит с цифрами по каждому району.</p>
+      <ul class="check">
+        <li>у каждой цифры ссылка на официальный источник</li>
+        <li>данные медицинских организаций загружаются обезличенными агрегатами</li>
+        <li>четыре уровня заболеваемости и прогноз цветом, как у погоды</li>
+      </ul>
+    </div>
+    <img src="assets/map.jpg" alt="Карта ОРВИ и гриппа по районам области" loading="lazy">
+  </div>
+
+  <div class="feature rev">
+    <div class="txt">
+      <h3>Я болею / я здоров</h3>
+      <p>Житель отмечает самочувствие одним нажатием. Точка округляется до квадрата около 5 км, ничего личного не сохраняется. Отметки показывают подъём раньше официальной статистики.</p>
+      <ul class="check">
+        <li>квадрат на карте появляется от 5 отметок</li>
+        <li>крупный шрифт для пожилых</li>
+        <li>персональные данные не хранятся</li>
+      </ul>
+    </div>
+    <img src="assets/quick.jpg" alt="Мой риск: заболевание и возраст" loading="lazy">
+  </div>
+
+  <div class="feature">
+    <div class="txt">
+      <h3>Для специалистов</h3>
+      <p>Модель распространения по районам области и прогноз по недельному ряду.</p>
+      <ul class="check">
+        <li>только агрегированные данные, без персональных данных</li>
+        <li>новый датасет подключается описанием в каталоге</li>
+        <li>отчёты собираются автоматически</li>
+      </ul>
+    </div>
+    <img src="assets/forecast.jpg" alt="Прогноз заболеваемости с интервалами на синтетических данных" loading="lazy">
+  </div>
+</div></section>
+
+<section id="who"><div class="wrap">
+  <h2>Для кого</h2>
+  <p class="sub">Начинаем с Ульяновска, дальше - другие регионы России.</p>
+  <div class="who">
+    <div class="card"><h3>Жители</h3><p>Бесплатная карта: узнать о подъёме заранее и успеть поберечься.</p></div>
+    <div class="card"><h3>Вузы, работодатели, школы</h3><p>Информирование студентов и сотрудников, планирование мер на время подъёма.</p></div>
+    <div class="card"><h3>Здравоохранение и аптеки</h3><p>Наглядное информирование населения, прогноз нагрузки, планирование запасов и прививочных кампаний.</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Что уже сделано</h2>
+  <p class="sub">Версия 5.0, ноябрь 2026 г.</p>
+  <table>
+    <tr><th>Показатель</th><th>Значение</th></tr>
+    <tr><td>Модули</td><td class="n">карта ОРВИ и гриппа по районам области, прогноз на 1-2 недели, отметки «я болею», демо на синтетике</td></tr>
+    <tr><td>Автоматические тесты</td><td class="n">85</td></tr>
+    <tr><td>Проверка расчётов</td><td class="n">сохранение численности в модели распространения, проверка загрузки данных</td></tr>
+    <tr><td>Развёртывание</td><td class="n">GitLab CI, Docker</td></tr>
+    <tr><td>Персональные данные</td><td class="n">не хранятся</td></tr>
+  </table>
+  <p class="note">EpiData - образовательный и аналитический инструмент. Он не ставит диагнозов и не заменяет врача.</p>
+</div></section>
+
+<section id="team"><div class="wrap">
+  <h2>Команда</h2>
+  <p class="sub">Студенты Ульяновского государственного университета: IT и медицина в одной команде.</p>
+  <div class="grid3 team">
+    <div class="card"><div class="role">Лидер проекта</div><h3>Лидер</h3><p>Организация, репозиторий, работа с данными и партнёрами.</p></div>
+    <div class="card"><div class="role">Разработчик и спикер</div><h3>Разработчик</h3><p>Код-ревью, развитие модулей, выступления.</p></div>
+    <div class="card"><div class="role">Медик</div><h3>Медик</h3><p>Сбор данных в медорганизациях, медицинская проверка расчётов.</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>План</h2>
+  <p class="sub">Ближайшие шаги проекта.</p>
+  <div class="road">
+    <div class="card"><div class="when">IV кв. 2026</div><h3>Акселератор</h3><p>Карта, один набор данных по районам от медорганизации, интервью с потенциальными заказчиками, демо-день.</p></div>
+    <div class="card"><div class="when">I кв. 2027</div><h3>Приложение</h3><p>Мобильная версия, сбор отметок жителей, заявка на грант.</p></div>
+    <div class="card"><div class="when">II-III кв. 2027</div><h3>Пилот</h3><p>Данные по районам и поликлиникам Ульяновска, пилот с партнёрами.</p></div>
+    <div class="card"><div class="when">2028</div><h3>Рост</h3><p>Другие регионы России по официальным сводкам.</p></div>
+  </div>
+</div></section>
+
+<section id="contact"><div class="wrap">
+  <div class="cta">
+    <div>
+      <h2>Ищем партнёров</h2>
+      <p>Если вы врач, эпидемиолог, преподаватель или руководитель медицинской организации, мы будем рады показать систему и обсудить пилот.</p>
+      <ul>
+        <li>доступ к недельным данным заболеваемости по районам</li>
+        <li>партнёры для информирования жителей: вузы, работодатели, аптеки</li>
+        <li>наставник с опытом в медицинских технологиях</li>
+      </ul>
+    </div>
+    <div>
+      <a class="btn" id="mail" href="#">Написать команде</a>
+      <p class="note" id="contact-note" style="color:#C9D2DD"></p>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div>EpiData, 2026. Проект акселерационной программы ULSU.Tech, Ульяновский государственный университет.</div>
+  <div>Карта строится по открытым официальным данным: ВОЗ FluNet и сводкам Управления Роспотребнадзора по Ульяновской области.</div>
+</div></footer>
+
+<script>
+  var CONTACT_EMAIL = "";
+  var CONTACT_TELEGRAM = "";
+  (function () {
+    var a = document.getElementById("mail"), n = document.getElementById("contact-note");
+    if (CONTACT_EMAIL) {
+      a.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("EpiData: пилот");
+      n.textContent = CONTACT_EMAIL + (CONTACT_TELEGRAM ? ", Telegram " + CONTACT_TELEGRAM : "");
+    } else {
+      a.href = "https://vk.ru/club222940458";
+      a.textContent = "Связаться через ULSU.Tech";
+      n.textContent = "Контакты команды можно получить у организаторов акселератора ULSU.Tech.";
+    }
+  })();
+</script>
+</body>
+</html>

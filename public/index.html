@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EpiData - карта ОРВИ и гриппа с прогнозом, Ульяновская область</title>
+<meta name="description" content="Карта ОРВИ и гриппа по районам Ульяновской области: уровень заболеваемости, прогноз на 1 день, 1 неделю, 2 недели и 1 месяц с интервалами неопределённости и аналитическая панель.">
+<meta name="theme-color" content="#252B36">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+  :root { --ink:#252B36; --mint:#1FA971; --mintbg:#EAF8F1; --bg:#fff; --soft:#F4F6F9; --line:#DCE1E8; --grey:#5B6475; --fc:#C2410C; --fs:15px; --panel:450px; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:"Inter","Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); font-size:var(--fs); }
+  body.big { --fs:18px; }
+  header { min-height:56px; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; flex-wrap:wrap; }
+  header .brand b { font-size:1.25em; } header .brand span { color:#AEB8C6; font-size:.85em; margin-left:6px; }
+  .hbtn { background:transparent; color:#C9D2DD; border:1px solid #48505E; padding:7px 12px; border-radius:8px; font-size:.9em; cursor:pointer; }
+  .hbtn.on { background:#C2410C; border-color:#C2410C; color:#fff; }
+  .hbtn.mint.on { background:var(--mint); border-color:var(--mint); }
+  main { position:relative; height:calc(100% - 56px); overflow:hidden; }
+  .mapwrap { position:absolute; top:0; bottom:0; left:0; right:0; transition:right .25s ease; }
+  main.open .mapwrap { right:var(--panel); }
+  #map { height:100%; min-height:320px; }
+  .demobadge { position:absolute; z-index:550; bottom:118px; left:12px; background:#C2410C; color:#fff; padding:5px 10px; border-radius:8px; font-size:.8em; font-weight:700; letter-spacing:.04em; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  aside.drawer { position:absolute; top:0; right:0; bottom:0; width:var(--panel); max-width:100%; z-index:900; overflow:auto; border-left:1px solid var(--line); background:#fff; transform:translateX(0); transition:transform .25s ease; box-shadow:-6px 0 24px rgba(0,0,0,.10); }
+  main:not(.open) aside.drawer { transform:translateX(105%); visibility:hidden; transition:transform .25s ease, visibility 0s .25s; }
+  .dtoggle { position:absolute; z-index:600; top:50%; right:0; transform:translateY(-50%); background:var(--ink); color:#fff; border:0; border-radius:10px 0 0 10px; padding:14px 8px; cursor:pointer; writing-mode:vertical-rl; font-size:.85em; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+  .dhead { position:sticky; top:0; z-index:5; background:#fff; padding:14px 16px 0; border-bottom:1px solid var(--line); }
+  .dhead .top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .close { border:0; background:var(--soft); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1em; color:var(--ink); flex:none; }
+  .tabs { display:flex; gap:2px; overflow-x:auto; margin-top:8px; }
+  .tabs button { border:0; background:transparent; padding:9px 10px; font-size:.86em; cursor:pointer; color:var(--grey); border-bottom:3px solid transparent; white-space:nowrap; }
+  .tabs button[aria-selected="true"] { color:var(--ink); font-weight:700; border-bottom-color:var(--mint); }
+  .tabpane { padding:12px 16px 20px; }
+  h2 { font-size:1.25em; margin:4px 0 6px; } h3 { font-size:1.02em; margin:16px 0 6px; }
+  .muted { color:var(--grey); font-size:.88em; }
+  .note { font-size:.8em; color:var(--grey); margin-top:14px; }
+  .src { font-size:.8em; color:var(--grey); word-break:break-word; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:14px; margin:10px 0; }
+  .card.soft { background:var(--soft); border-color:transparent; }
+  .demo { background:#FFF1E6; border-color:#F5B88A; color:#8A3A0B; }
+  .lvl { display:inline-block; padding:2px 8px; border-radius:999px; color:#fff; font-size:.85em; font-weight:600; }
+  ul { padding-left:18px; margin:6px 0; } li { margin:4px 0; }
+  table.t { width:100%; border-collapse:collapse; font-size:.86em; } table.t td, table.t th { padding:5px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  table.t th { color:var(--grey); font-weight:600; }
+  table.t td.good { color:#0B7A4B; font-weight:700; } table.t td.bad { color:#B42318; }
+  .mapctl { position:absolute; z-index:500; top:10px; left:56px; right:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .seg { display:flex; background:#fff; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.15); overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:8px 12px; font-size:.86em; cursor:pointer; color:var(--ink); }
+  .seg button.on { background:var(--ink); color:#fff; }
+  select { padding:9px; border:1px solid var(--line); border-radius:8px; font-size:.88em; background:#fff; color:var(--ink); max-width:300px; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+  .chk { display:flex; align-items:center; gap:6px; background:#fff; padding:8px 10px; border-radius:10px; font-size:.86em; box-shadow:0 2px 10px rgba(0,0,0,.15); cursor:pointer; }
+  .timebar { position:absolute; z-index:500; left:12px; right:12px; bottom:16px; background:rgba(255,255,255,.96); border-radius:12px; padding:10px 12px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
+  .timebar .line { display:flex; align-items:center; gap:10px; }
+  .timebar .play { border:0; background:var(--ink); color:#fff; width:36px; height:36px; border-radius:50%; cursor:pointer; flex:none; }
+  .timebar input { flex:1; accent-color:var(--mint); }
+  .timebar .lbl { min-width:190px; font-size:.88em; } .lbl b.fc { color:var(--fc); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .chips button { border:1px solid var(--line); background:#fff; color:var(--ink); padding:6px 10px; border-radius:999px; font-size:.82em; cursor:pointer; }
+  .chips button.on { background:var(--fc); border-color:var(--fc); color:#fff; }
+  .chips button.fact.on { background:var(--ink); border-color:var(--ink); }
+  .legend { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; font-size:.85em; align-items:center; }
+  .legend i { display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:4px; vertical-align:-2px; }
+  .btn { display:inline-block; background:var(--mint); color:#fff; border:0; padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; font-size:.95em; }
+  .btn.ghost { background:var(--soft); color:var(--ink); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  label.opt { display:flex; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin:5px 0; cursor:pointer; }
+  .hide { display:none !important; }
+  details summary { cursor:pointer; font-weight:600; margin:10px 0; }
+  svg.chart { width:100%; height:auto; display:block; }
+  svg.chart text { font-family:inherit; fill:#5B6475; font-size:10px; }
+  .bar { display:grid; grid-template-columns:120px 1fr 64px; gap:8px; align-items:center; margin:4px 0; font-size:.84em; cursor:pointer; }
+  .bar .track { background:var(--soft); border-radius:6px; height:14px; position:relative; }
+  .bar .fill { height:100%; border-radius:6px; }
+  .bar.sel b { color:var(--mint); }
+  .kv { display:flex; justify-content:space-between; gap:10px; font-size:.88em; padding:3px 0; }
+  .legendline { display:flex; gap:12px; flex-wrap:wrap; font-size:.78em; color:var(--grey); margin:4px 0; }
+  .legendline i { display:inline-block; width:18px; height:3px; margin-right:4px; vertical-align:middle; }
+  @media (max-width: 900px) {
+    main.open .mapwrap { right:0; }
+    aside.drawer { width:92vw; }
+    header .brand span { display:none; }
+    .timebar .lbl { min-width:120px; }
+    .mapctl { left:52px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>EpiData</b><span>карта ОРВИ и гриппа с прогнозом, Ульяновская область</span></div>
+  <div class="row" style="margin:0">
+    <button class="hbtn mint on" id="panelbtn" aria-expanded="true" title="Аналитическая панель справа">Аналитика</button>
+    <button class="hbtn" id="demo" title="Показать, как выглядит карта, когда есть данные по районам">Демо на синтетике</button>
+    <button class="hbtn" id="font" title="Крупный шрифт">Аа крупнее</button>
+  </div>
+</header>
+<main class="open" id="main">
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="demobadge hide" id="demobadge">ДЕМО: синтетические данные</div>
+    <div class="mapctl">
+      <div class="seg" id="views"></div>
+      <select id="inf" aria-label="Заболевание"></select>
+      <select id="method" aria-label="Метод прогноза"></select>
+      <label class="chk hide" id="crowdwrap"><input type="checkbox" id="crowd">Отметки жителей</label>
+    </div>
+    <button class="dtoggle hide" id="dtoggle" aria-label="Открыть аналитическую панель">Аналитика</button>
+    <div class="timebar">
+      <div class="line">
+        <button class="play" id="play" title="Воспроизвести" aria-label="Воспроизвести">&#9654;</button>
+        <input id="slider" type="range" min="0" max="0" value="0" aria-label="Неделя или горизонт прогноза">
+        <div class="lbl" id="flabel"></div>
+      </div>
+      <div class="chips" id="hchips"></div>
+    </div>
+  </div>
+  <aside class="drawer" id="drawer" aria-label="Аналитическая панель">
+    <div class="dhead">
+      <div class="top">
+        <div><h2 id="title">Загрузка...</h2><div class="muted" id="subtitle"></div></div>
+        <button class="close" id="close" aria-label="Закрыть панель">&#10005;</button>
+      </div>
+      <div class="tabs" id="tabs" role="tablist"></div>
+    </div>
+    <div class="tabpane" id="pane"></div>
+  </aside>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = (v, d = 0) => v == null || v === '' || isNaN(v) ? '-' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: d });
+const fmtDate = s => new Date(s + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+const fmtShort = s => new Date(s + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+const dayNum = s => Math.round(Date.parse(s + 'T00:00:00Z') / 86400000);
+const GREY = '#C7CED8', INK = '#252B36', MINT = '#1FA971', FC = '#C2410C';
+const RS = { sudden_onset: 'началось внезапно', fever: 'температура', malaise: 'слабость', headache: 'головная боль', myalgia: 'боль в мышцах', cough: 'кашель', sore_throat: 'боль в горле', short_breath: 'одышка', runny_nose: 'насморк' };
+const TABS = [['sum', 'Сводка'], ['fc', 'Прогноз'], ['cmp', 'Территории'], ['met', 'Методы'], ['dat', 'Данные']];
+const MCOLOR = { stochastic: '#7C3AED', holt: '#0E7490', drift: '#B45309', ensemble: FC, naive: '#8A94A6' };
+let DATA = null, GEO = {}, base = 'data/', demo = false, view = 'region', inf = 'ari_flu', method = 'ensemble', periods = [], pIdx = 0, selected = 'ul_region';
+let tab = 'sum', hday = 7, timer = null, layer, overlay = null, crowdLayer = null, map, apiOk = false, open = true;
+const levelsBy = {};
+const placeById = id => DATA.places.find(p => p.place_id === id);
+const info = code => DATA.infections.find(i => i.code === code);
+const placesOf = () => (DATA.data[inf] || {}).places || {};
+const fcCfg = () => DATA.forecast_config || { methods: [], horizons: [], default_method: 'ensemble', baseline: { name: 'без изменений' } };
+const methodName = code => (fcCfg().methods.find(m => m.code === code) || (code === 'naive' ? fcCfg().baseline : null) || { name: code }).name;
+
+function saveHash() {
+  const p = periods[pIdx];
+  const h = `v=${view}&i=${inf}&m=${method}&p=${selected}&t=${p ? (p.kind === 'forecast' ? 'f' + p.day : p.key) : ''}${demo ? '&d=1' : ''}`;
+  try { history.replaceState(null, '', '#' + h); } catch (e) {}
+}
+function readHash() {
+  const q = {}; (location.hash || '').replace(/^#/, '').split('&').forEach(x => { const [k, v] = x.split('='); if (k) q[k] = decodeURIComponent(v || ''); });
+  return q;
+}
+
+async function load() {
+  const r = await fetch(base + 'map.json');
+  if (!r.ok) { $('title').textContent = 'Карта ещё не собрана'; $('subtitle').textContent = 'Выполните: uv run epidata site-build'; return false; }
+  DATA = await r.json();
+  DATA.levels.forEach(l => levelsBy[l.code] = l);
+  GEO = {};
+  for (const [k, path] of Object.entries(DATA.geo || {})) { try { GEO[k] = await (await fetch('data/' + path)).json(); } catch (e) {} }
+  $('demobadge').classList.toggle('hide', !demo);
+  $('demo').classList.toggle('on', demo);
+  return true;
+}
+function initMap() {
+  map = L.map('map', { zoomControl: true }).setView([54.0, 48.3], 8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, attribution: '&copy; участники OpenStreetMap' }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  const V = { region: 'Область по районам', city: 'Ульяновск', russia: 'Россия' };
+  $('views').innerHTML = Object.entries(V).map(([k, n]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${n}</button>`).join('');
+  $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; [...$('views').children].forEach(x => x.classList.toggle('on', x === b)); fit(); draw(); });
+  $('inf').addEventListener('change', e => setInf(e.target.value));
+  $('method').addEventListener('change', e => { method = e.target.value; buildPeriods(true); draw(); });
+  $('crowd').addEventListener('change', drawCrowd);
+  $('slider').addEventListener('input', e => { pIdx = +e.target.value; draw(); });
+  $('play').addEventListener('click', () => {
+    if (timer) { clearInterval(timer); timer = null; $('play').innerHTML = '&#9654;'; return; }
+    $('play').innerHTML = '&#10074;&#10074;';
+    timer = setInterval(() => { pIdx = (pIdx + 1) % Math.max(periods.length, 1); $('slider').value = pIdx; draw(); }, 1100);
+  });
+  $('hchips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pIdx = +b.dataset.i; $('slider').value = pIdx; if (b.dataset.day) hday = +b.dataset.day; draw(); });
+  fit();
+}
+function fit() {
+  if (view === 'russia') map.fitBounds([[41, 27], [71, 150]]);
+  else if (view === 'city') map.setView([54.32, 48.42], 11);
+  else map.fitBounds([[52.45, 45.8], [54.95, 50.3]]);
+}
+function setPanel(on) {
+  open = on;
+  $('main').classList.toggle('open', on);
+  $('panelbtn').classList.toggle('on', on);
+  $('panelbtn').setAttribute('aria-expanded', on ? 'true' : 'false');
+  $('dtoggle').classList.toggle('hide', on);
+  LS.set('epidata_panel', on);
+  if (map) { setTimeout(() => map.invalidateSize(), 280); }
+}
+function fillInf() {
+  const withData = DATA.infections.filter(i => DATA.data[i.code]);
+  $('inf').innerHTML = withData.map(i => `<option value="${i.code}">${esc(i.name)}</option>`).join('');
+  if (!withData.find(i => i.code === inf)) inf = withData[0].code;
+  $('inf').value = inf;
+  const cfg = fcCfg();
+  $('method').innerHTML = cfg.methods.map(m => `<option value="${m.code}">Прогноз: ${esc(m.name)}</option>`).join('');
+  if (!cfg.methods.find(m => m.code === method)) method = cfg.default_method;
+  $('method').value = method;
+}
+function setInf(code) { inf = code; $('inf').value = code; buildPeriods(); draw(); }
+function fcPoint(st, m, day) { const a = (st.forecasts || {})[m]; return a ? a.find(x => x.day === day) : null; }
+function buildPeriods(keep) {
+  const pl = placesOf(); const st = pl.ul_city || Object.values(pl)[0];
+  const prevKey = keep && periods[pIdx] ? periods[pIdx] : null;
+  periods = st.history.map(h => ({ key: h.week, kind: 'fact' }));
+  const lastFact = periods.length - 1;
+  fcCfg().horizons.forEach(h => { const pt = fcPoint(st, method, h.day); periods.push({ key: pt ? pt.date : '', kind: 'forecast', day: h.day, label: h.label }); });
+  pIdx = lastFact;
+  if (prevKey) { const j = periods.findIndex(p => p.kind === prevKey.kind && (p.kind === 'forecast' ? p.day === prevKey.day : p.key === prevKey.key)); if (j >= 0) pIdx = j; }
+  $('slider').max = Math.max(periods.length - 1, 0); $('slider').value = pIdx;
+  $('hchips').innerHTML = `<button class="fact" data-i="${lastFact}">Последняя неделя</button>` + periods.map((p, i) => p.kind === 'forecast' ? `<button data-i="${i}" data-day="${p.day}">${esc(p.label)}</button>` : '').join('');
+}
+function weeklyValue(pid, p) {
+  const st = placesOf()[pid]; if (!st) return null;
+  if (p.kind === 'fact') { const h = st.history.find(x => x.week === p.key); return h ? { level: h.level, per10k: h.per10k } : null; }
+  const f = fcPoint(st, method, p.day); return f ? { level: f.level, per10k: f.per10k, low: f.low, high: f.high } : null;
+}
+function draw() {
+  layer.clearLayers(); if (overlay) { map.removeLayer(overlay); overlay = null; }
+  const I = info(inf); const p = periods[pIdx];
+  $('title').textContent = I.name;
+  $('subtitle').textContent = `Обновлено ${new Date(DATA.generated_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}; последняя неделя сводок с ${fmtDate(DATA.last_week)}`;
+  $('flabel').innerHTML = !p ? 'нет данных' : (p.kind === 'forecast' ? `<b class="fc">Прогноз ${esc(p.label)}</b>, на ${fmtDate(p.key)}` : `Неделя с ${fmtDate(p.key)}`);
+  [...$('hchips').children].forEach(b => b.classList.toggle('on', +b.dataset.i === pIdx));
+  const own = pid => p ? weeklyValue(pid, p) : null;
+  const colorOf = pid => { const x = own(pid) || own(placeById(pid).parent) || own('ul_region'); return x ? levelsBy[x.level].color : GREY; };
+  const tip = (name, pid) => { const x = own(pid) || own(placeById(pid).parent) || own('ul_region'); return `<b>${esc(name)}</b>` + (x ? `<br>${esc(levelsBy[x.level].name)}, ${num(x.per10k, 0)} на 10 тыс.` : ''); };
+  if (view === 'russia' && GEO.russia) {
+    L.geoJSON(GEO.russia, { style: f => { const ul = /Ульянов/.test(f.properties.name); return { color: '#8A94A6', weight: .6, fillColor: ul ? colorOf('ul_region') : GREY, fillOpacity: ul ? .75 : .2 }; },
+      onEachFeature: (f, l) => l.bindTooltip(f.properties.name) }).addTo(layer);
+  } else if (GEO.districts) {
+    L.geoJSON(GEO.districts, { style: f => ({ color: INK, weight: view === 'city' ? 2 : 1, fillColor: colorOf(f.properties.place_id), fillOpacity: view === 'city' && f.properties.place_id !== 'ul_city' ? .15 : .62 }),
+      onEachFeature: (f, l) => { const pid = f.properties.place_id; l.bindTooltip(tip(f.properties.name, pid)); l.on('click', () => { selected = pid; renderPane(); if (!open) setPanel(true); }); } }).addTo(layer);
+  }
+  if (view === 'city') {
+    DATA.places.filter(pl => pl.level === 'district' || pl.level === 'facility').forEach(pl => {
+      const x = own(pl.place_id);
+      L.circleMarker([pl.lat, pl.lon], { radius: 8, color: INK, weight: 1, fillColor: x ? levelsBy[x.level].color : GREY, fillOpacity: x ? .95 : .6 })
+        .bindTooltip(pl.name + (x ? '' : ': данных пока нет')).on('click', () => { selected = pl.place_id; renderPane(); if (!open) setPanel(true); }).addTo(layer);
+    });
+  }
+  const frames = ((DATA.surfaces || {})[inf] || {})[view];
+  if (frames && p && method === fcCfg().default_method) {
+    const f = frames.find(x => p.kind === 'forecast' ? (x.kind === 'forecast' && x.day === p.day) : (x.kind === 'fact' && x.week === p.key));
+    if (f) overlay = L.imageOverlay(base + f.image, DATA.views.find(v => v.id === view).bounds, { opacity: .8, interactive: false }).addTo(map);
+  }
+  drawCrowd();
+  renderPane();
+  saveHash();
+}
+async function drawCrowd() {
+  if (crowdLayer) { map.removeLayer(crowdLayer); crowdLayer = null; }
+  if (!apiOk || demo || !$('crowd').checked) return;
+  try {
+    const r = await fetch('/api/reports'); if (!r.ok) return;
+    const j = await r.json();
+    crowdLayer = L.layerGroup((j.cells || []).map(c => L.circle([c.lat, c.lon], { radius: 2500, color: '#7C3AED', weight: 1, fillColor: '#7C3AED', fillOpacity: Math.min(.2 + c.ili_share * .6, .8) })
+      .bindTooltip(`Отметок: ${c.reports}, с симптомами ОРВИ: ${num(c.ili_share * 100, 0)} %`))).addTo(map);
+  } catch (e) {}
+}
+
+function scale(domain, range) { const [d0, d1] = domain, [r0, r1] = range; return v => r0 + (v - d0) / ((d1 - d0) || 1) * (r1 - r0); }
+function fanChart(st) {
+  const W = 410, H = 210, m = { l: 40, r: 12, t: 12, b: 28 };
+  const hist = st.history.map(h => ({ t: dayNum(h.week) + 6, v: h.per10k }));
+  const last = hist[hist.length - 1];
+  const fc = st.forecasts[method] || [], nv = st.forecasts.naive || [];
+  const pts = [{ t: last.t, c: last.v, lo: last.v, hi: last.v }].concat(fc.map(f => ({ t: dayNum(f.date), c: f.per10k, lo: f.low, hi: f.high })));
+  const t0 = hist[0].t, t1 = pts[pts.length - 1].t;
+  const ymax = Math.max(st.reference, ...hist.map(h => h.v), ...pts.map(p => p.hi)) * 1.08;
+  const x = scale([t0, t1], [m.l, W - m.r]), y = scale([0, ymax], [H - m.b, m.t]);
+  const line = a => a.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p.v === undefined ? p.c : p.v).toFixed(1)).join(' ');
+  const band = 'M' + pts.map(p => x(p.t).toFixed(1) + ' ' + y(p.hi).toFixed(1)).join(' L') + ' L' + pts.slice().reverse().map(p => x(p.t).toFixed(1) + ' ' + y(p.lo).toFixed(1)).join(' L') + ' Z';
+  const ticks = [0, .25, .5, .75, 1].map(f => ymax * f);
+  const xt = [hist[0], last, pts[3], pts[pts.length - 1]];
+  const iso = t => new Date(t * 86400000).toISOString().slice(0, 10);
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="График: история и прогноз заболеваемости, интервал 80 процентов">`;
+  ticks.forEach(v => { svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#E6EAF0"/><text x="${m.l - 5}" y="${y(v) + 3}" text-anchor="end">${num(v, 0)}</text>`; });
+  svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(st.reference)}" y2="${y(st.reference)}" stroke="#8A94A6" stroke-dasharray="4 3"/><text x="${m.l + 4}" y="${y(st.reference) - 3}">${esc(st.reference_ru)}</text>`;
+  svg += `<line x1="${x(last.t)}" x2="${x(last.t)}" y1="${m.t}" y2="${H - m.b}" stroke="#C7CED8"/>`;
+  svg += `<path d="${band}" fill="${MCOLOR[method] || FC}" fill-opacity=".16" stroke="none"/>`;
+  svg += `<path d="${line([{ t: last.t, v: last.v }].concat(nv.map(f => ({ t: dayNum(f.date), v: f.per10k }))))}" fill="none" stroke="${MCOLOR.naive}" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  svg += `<path d="${line(hist)}" fill="none" stroke="${INK}" stroke-width="2.2"/>`;
+  svg += `<path d="${line(pts)}" fill="none" stroke="${MCOLOR[method] || FC}" stroke-width="2.2"/>`;
+  hist.forEach(h => { svg += `<circle cx="${x(h.t)}" cy="${y(h.v)}" r="2.6" fill="${INK}"/>`; });
+  pts.slice(1).forEach((p, i) => { svg += `<circle cx="${x(p.t)}" cy="${y(p.c)}" r="${fc[i].day === hday ? 5 : 3.4}" fill="${levelsBy[fc[i].level].color}" stroke="#fff" stroke-width="1.5"/>`; });
+  xt.forEach(p => { const t = p.t === undefined ? dayNum(p.date) : p.t; svg += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${fmtShort(iso(t))}</text>`; });
+  return svg + '</svg>';
+}
+function histChart(st, day) {
+  const d = (st.dist || {})[String(day)]; if (!d) return '';
+  const W = 410, H = 150, m = { l: 12, r: 12, t: 8, b: 24 };
+  const lo = d.edges[0], hi = d.edges[d.edges.length - 1], x = scale([lo, hi], [m.l, W - m.r]);
+  const top = Math.max(...d.share) * 1.1, y = scale([0, top], [H - m.b, m.t]);
+  const f = fcPoint(st, 'stochastic', day);
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Гистограмма исходов стохастической модели">`;
+  d.share.forEach((s, i) => { const c = (d.edges[i] + d.edges[i + 1]) / 2; const lvl = c / st.reference; const inside = f && c >= f.low && c <= f.high;
+    svg += `<rect x="${x(d.edges[i]) + 1}" y="${y(s)}" width="${Math.max(x(d.edges[i + 1]) - x(d.edges[i]) - 2, 1)}" height="${H - m.b - y(s)}" fill="${inside ? '#7C3AED' : '#CBB8F5'}"/>`; });
+  if (st.reference >= lo && st.reference <= hi) svg += `<line x1="${x(st.reference)}" x2="${x(st.reference)}" y1="${m.t}" y2="${H - m.b}" stroke="#8A94A6" stroke-dasharray="4 3"/>`;
+  [0, 1, 2, 3, 4].forEach(k => { const v = lo + (hi - lo) * k / 4; svg += `<text x="${x(v)}" y="${H - 8}" text-anchor="middle">${num(v, 0)}</text>`; });
+  return svg + '</svg>';
+}
+
+function tabHead() { return `<div class="chips" style="margin:0 0 8px">${fcCfg().horizons.map(h => `<button data-hday="${h.day}" class="${h.day === hday ? 'on' : ''}">${esc(h.label)}</button>`).join('')}</div>`; }
+function paneSum(st, pl) {
+  let html = `<div class="card soft"><b>${esc(pl.name)}</b><div class="muted">Население: ${num(pl.population)} (${esc(pl.population_source || 'источник не указан')})</div>`;
+  if (!st) return html + '<p class="muted">По этой территории данных пока нет.</p></div>';
+  const src = st.place_id === selected ? '' : ` <span class="muted">(данные: ${esc(st.name)})</span>`;
+  const f = fcPoint(st, method, hday);
+  html += `<div style="margin-top:8px"><span class="lvl" style="background:${levelsBy[st.level].color}">${esc(st.level_ru)}</span>${src}</div>
+    <div class="muted">${num(st.per10k, 2)} на 10 тыс. за неделю, случаев: ${st.cases == null ? '-' : st.cases}; ${esc(st.reference_ru)}: ${num(st.reference, 2)}; за неделю ${st.trend_pct > 0 ? '+' : ''}${num(st.trend_pct, 0)} %</div>`;
+  if (f) html += `<h3>Прогноз ${esc(f.label)}</h3><div>около <b>${num(f.per10k, 0)}</b> на 10 тыс. (80 %: от ${num(f.low, 0)} до ${num(f.high, 0)}) <span class="lvl" style="background:${levelsBy[f.level].color}">${esc(f.level_ru)}</span></div><div class="muted">${esc(methodName(method))}${f.basis === 'interpolated' ? '; значение получено интерполяцией между неделями' : ''}</div>`;
+  html += `<h3>Что делать сейчас</h3><ul>${levelsBy[st.level].advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
+  html += '</div>';
+  const L0 = DATA.lab || {};
+  if (!demo && L0.history && ['ari_flu', 'influenza', 'rsv'].includes(inf)) html += `<h3>Какой вирус вызывает подъём (Россия, ВОЗ)</h3><table class="t"><tr><th>Неделя</th><th>Образцов</th><th>Грипп</th><th>РСВ</th></tr>${L0.history.slice(-6).reverse().map(h => `<tr><td>с ${fmtDate(h.week)}</td><td>${num(h.specimens)}</td><td>${num(h.flu_pct, 2)} %</td><td>${num(h.rsv_pct, 2)} %</td></tr>`).join('')}</table><div class="src">Источник: <a href="${esc(L0.source_url)}" target="_blank" rel="noopener">${esc(L0.source)}</a></div>`;
+  return html;
+}
+function paneFc(st, pl) {
+  if (!st || !st.forecasts) return '<p class="muted">Нет данных для прогноза.</p>';
+  const nm = methodName(method);
+  let html = `<div class="muted">${esc(pl.name)}${st.place_id === selected ? '' : ' (данные: ' + esc(st.name) + ')'}. Метод: <b>${esc(nm)}</b>. Закрашенная область: интервал 80 %.</div>` + fanChart(st);
+  html += `<div class="legendline"><span><i style="background:${INK}"></i>факт</span><span><i style="background:${MCOLOR[method] || FC}"></i>прогноз</span><span><i style="background:${MCOLOR.naive}"></i>без изменений (ориентир)</span><span><i style="background:#8A94A6"></i>${esc(st.reference_ru)}</span></div>`;
+  html += `<h3>Прогноз по горизонтам</h3><table class="t"><tr><th>Горизонт</th><th>На дату</th><th>Значение</th><th>80 %</th><th>Уровень</th></tr>${st.forecasts[method].map(f => `<tr><td>${esc(f.label)}</td><td>${fmtShort(f.date)}</td><td><b>${num(f.per10k, 0)}</b></td><td>${num(f.low, 0)}-${num(f.high, 0)}</td><td><span class="lvl" style="background:${levelsBy[f.level].color}">${esc(f.level_ru)}</span></td></tr>`).join('')}</table>`;
+  html += `<div class="muted" style="margin-top:6px">${esc(fcCfg().daily_note || '')}</div>`;
+  html += `<h3>Разброс исходов (стохастическая модель)</h3>${tabHead()}${histChart(st, hday)}<div class="muted">Столбцы: доля из 1500 траекторий Монте-Карло на выбранном горизонте; тёмные столбцы лежат внутри интервала 80 %, пунктир: ${esc(st.reference_ru)}.</div>`;
+  const t = st.trend_test || {};
+  html += `<h3>Проверка гипотезы о тренде</h3><div class="card soft"><div class="kv"><span>Критерий</span><b>${esc(t.test)}</b></div><div class="kv"><span>Недель в проверке</span><b>${num(t.n)}</b></div><div class="kv"><span>Тау Кендалла / p</span><b>${t.tau == null ? '-' : num(t.tau, 2) + ' / ' + num(t.p, 3)}</b></div><div style="margin-top:6px">${esc(t.direction_ru || '')}</div><div class="muted">H0: монотонного тренда нет, уровень значимости ${num(t.alpha, 2)}. На коротких рядах мощность критерия мала.</div></div>`;
+  html += `<div class="row"><button class="btn ghost" id="csv">Скачать прогноз (CSV)</button></div>`;
+  return html;
+}
+function paneCmp() {
+  const p = periods[pIdx]; const rows = [];
+  DATA.places.forEach(pl => { const x = p ? weeklyValue(pl.place_id, p) : null; const st = placesOf()[pl.place_id]; if (x && st) rows.push({ pl, x, ratio: x.per10k / st.reference }); });
+  if (!rows.length) return '<p class="muted">Нет данных для сравнения.</p>';
+  rows.sort((a, b) => b.ratio - a.ratio);
+  const counts = {}; rows.forEach(r => counts[r.x.level] = (counts[r.x.level] || 0) + 1);
+  const mx = Math.max(...rows.map(r => r.ratio), 1.2);
+  let html = `<div class="muted">${p.kind === 'forecast' ? 'Прогноз ' + esc(p.label) + ', ' + esc(methodName(method)) : 'Неделя с ' + fmtDate(p.key)}. Столбец: заболеваемость к уровню сравнения (1,0 - уровень сравнения).</div>`;
+  html += `<h3>Распределение территорий по уровням</h3><div class="legend">${DATA.levels.map(l => `<span><i style="background:${l.color}"></i>${esc(l.name)}: <b>${counts[l.code] || 0}</b></span>`).join('')}</div>`;
+  html += `<h3>Территории, от высокого уровня к низкому</h3>` + rows.slice(0, 14).map(r => `<div class="bar ${r.pl.place_id === selected ? 'sel' : ''}" data-pid="${esc(r.pl.place_id)}"><b>${esc(r.pl.name)}</b><div class="track"><div class="fill" style="width:${Math.min(r.ratio / mx * 100, 100)}%;background:${levelsBy[r.x.level].color}"></div></div><span>${num(r.ratio, 2)}</span></div>`).join('');
+  if (rows.length > 14) html += `<div class="muted">Показаны 14 из ${rows.length}.</div>`;
+  if (rows.length < 5) html += '<p class="muted">Сравнение по районам появится, когда медицинская организация передаст данные по районам; демо на синтетике показывает, как это выглядит.</p>';
+  return html;
+}
+function validationHtml(v) {
+  if (!v || !v.sets) return '<p class="muted">Проверка на прошлом ещё не собрана.</p>';
+  return v.sets.map(s => {
+    if (!s.available) return `<h3>${esc(s.title)}</h3><p class="muted">Ряд слишком короткий (${num(s.weeks)} нед.).</p>`;
+    const rows = Object.entries(s.methods).map(([c, m]) => `<tr><td>${esc(m.name)}</td><td class="${m.rel_mae != null && c !== 'naive' ? (m.rel_mae < 1 ? 'good' : 'bad') : ''}">${m.rel_mae == null ? '-' : num(m.rel_mae, 2)}</td><td>${num(m.coverage80 * 100, 0)} %</td><td>${num(m.mae, 1)}</td></tr>`).join('');
+    return `<h3>${esc(s.title)}</h3><div class="muted">${num(s.weeks)} нед., проверочных прогнозов на метод: ${num(Object.values(s.methods)[0].n)}. ${esc(s.warning || '')}</div><table class="t"><tr><th>Метод</th><th>Ошибка к базовому</th><th>В интервале</th><th>MAE</th></tr>${rows}</table>`;
+  }).join('') + `<div class="muted" style="margin-top:8px">${esc(v.note || '')}</div>`;
+}
+function paneMet() {
+  const cfg = fcCfg();
+  let html = `<div class="muted">Прогноз краткосрочный: статистическая экстраполяция последних недель с интервалом 80 %, а не точное предсказание. Базовый ориентир для сравнения: «${esc(cfg.baseline.name)}».</div>`;
+  html += cfg.methods.map(m => `<div class="card ${m.code === method ? 'soft' : ''}"><b>${esc(m.name)}</b>${m.code === method ? ' <span class="muted">(выбран)</span>' : ''}<div class="muted">${esc(m.about)}</div></div>`).join('');
+  return html + `<h3>Проверка на прошлом (бэктест)</h3>` + validationHtml(DATA.validation);
+}
+function paneDat() {
+  let html = `<div class="muted">${demo ? 'Демо: синтетические данные для показа карты.' : 'Данные: официальные еженедельные сводки Роспотребнадзора по Ульяновской области, лабораторный надзор ВОЗ FluNet и обезличенные данные медицинских организаций. Файлы с персональными данными отклоняются автоматически.'}</div>`;
+  html += `<p class="muted">Данные собраны ${new Date(DATA.generated_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}; последняя неделя сводок с ${fmtDate(DATA.last_week)}. Страница сама перечитывает данные каждые 15 минут.</p>`;
+  html += `<div class="src">${DATA.sources.map(s => `<div>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}</div>`).join('')}</div>`;
+  if (apiOk && !demo) html += `<h3>Я болею / я здоров</h3>
+    <p class="muted">Отметки жителей показывают подъём раньше официальной статистики. Точка округляется до квадрата около 5 км, ничего личного не сохраняется; квадрат появляется на карте от 5 отметок.</p>
+    <div id="symptoms">${Object.entries(RS).map(([k, v]) => `<label class="opt"><input type="checkbox" data-r value="${k}">${v}</label>`).join('')}</div>
+    <div class="row"><button class="btn" id="send">Я болею</button><button class="btn ghost" id="well">Я здоров</button></div><p class="muted" id="rstatus"></p>`;
+  html += `<p class="note">Информационный сервис, а не медицинская консультация. Карта строится только по агрегированным данным; сведений о конкретных людях нет. Подложка: OpenStreetMap, границы районов: участники OpenStreetMap, ODbL. <a href="about.html">О проекте</a></p>`;
+  return html;
+}
+function renderTabs() {
+  $('tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join('');
+}
+function renderPane() {
+  if (!DATA) return;
+  renderTabs();
+  const pl = placeById(selected) || placeById('ul_region'); const D = placesOf();
+  const st = D[selected] || D[pl.parent] || D.ul_region;
+  const demoNote = demo ? `<div class="card demo"><b>Демо.</b> Данные выдуманные (синтетические): так карта выглядит, когда по каждому району есть цифры. Это не официальная статистика.</div>` : '';
+  const legend = `<div class="legend">${DATA.levels.map(l => `<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join('')}<span><i style="background:${GREY}"></i>нет данных</span></div>`;
+  let body = '';
+  if (tab === 'sum') body = demoNote + legend + paneSum(st, pl);
+  else if (tab === 'fc') body = demoNote + paneFc(st, pl);
+  else if (tab === 'cmp') body = demoNote + legend + paneCmp();
+  else if (tab === 'met') body = paneMet();
+  else body = paneDat();
+  $('pane').innerHTML = body;
+  const csv = $('csv'); if (csv) csv.addEventListener('click', () => downloadCsv(st));
+  if ($('send')) bindReport();
+}
+function downloadCsv(st) {
+  const rows = [['метод', 'горизонт', 'дата', 'на 10 тыс.', 'нижняя 80%', 'верхняя 80%', 'уровень']];
+  Object.entries(st.forecasts).forEach(([m, arr]) => arr.forEach(f => rows.push([methodName(m), f.label, f.date, f.per10k, f.low, f.high, f.level_ru])));
+  const text = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = `epidata_forecast_${st.place_id}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+function bindReport() {
+  const send = symptoms => { const stt = $('rstatus');
+    const go = async (lat, lon) => { const r = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat, lon, symptoms }) });
+      stt.textContent = r.ok ? 'Спасибо! Отметка учтена.' : (r.status === 429 ? 'Слишком часто, попробуйте позже.' : 'Не удалось отправить.'); };
+    const pl = placeById(selected) || placeById('ul_city');
+    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude), () => go(pl.lat, pl.lon), { timeout: 5000 }); else go(pl.lat, pl.lon); };
+  $('send').addEventListener('click', () => send([...document.querySelectorAll('input[data-r]:checked')].map(x => x.value)));
+  $('well').addEventListener('click', () => send([]));
+}
+function initPanel() {
+  $('pane').addEventListener('click', e => {
+    const h = e.target.closest('[data-hday]'); if (h) { hday = +h.dataset.hday; renderPane(); return; }
+    const b = e.target.closest('[data-pid]'); if (b) { selected = b.dataset.pid; tab = 'sum'; renderPane(); saveHash(); }
+  });
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; renderPane(); $('drawer').scrollTop = 0; });
+  $('close').addEventListener('click', () => setPanel(false));
+  $('dtoggle').addEventListener('click', () => setPanel(true));
+  $('panelbtn').addEventListener('click', () => setPanel(!open));
+}
+async function refresh() {
+  if (!DATA) return;
+  const keep = { inf, method, selected };
+  try { if (!(await load())) return; } catch (e) { return; }
+  fillInf(); inf = keep.inf; method = keep.method; $('inf').value = inf; $('method').value = method; buildPeriods(true); draw();
+}
+async function start() {
+  if (LS.get('epidata_big')) document.body.classList.add('big');
+  const q = readHash();
+  if (q.d === '1') { demo = true; base = 'data/demo/'; }
+  if (!(await load())) return;
+  if (q.v) view = q.v; if (q.i) inf = q.i; if (q.m) method = q.m; if (q.p) selected = q.p;
+  const stored = LS.get('epidata_panel'); setPanel(window.innerWidth <= 900 ? false : stored !== false);
+  initMap(); initPanel(); fillInf(); [...$('views').children].forEach(x => x.classList.toggle('on', x.dataset.v === view)); fit();
+  inf = $('inf').value; buildPeriods();
+  if (q.t) { const j = periods.findIndex(p => p.kind === 'forecast' ? 'f' + p.day === q.t : p.key === q.t); if (j >= 0) { pIdx = j; $('slider').value = j; if (periods[j].day) hday = periods[j].day; } }
+  draw();
+  try { const h = await fetch('/api/health'); if (h.ok && (await h.json()).status === 'ok') { apiOk = true; $('crowdwrap').classList.remove('hide'); renderPane(); } } catch (e) {}
+  setInterval(refresh, 15 * 60 * 1000);
+}
+$('demo').addEventListener('click', async () => {
+  demo = !demo; base = demo ? 'data/demo/' : 'data/';
+  if (!(await load())) { demo = false; base = 'data/'; await load(); }
+  selected = 'ul_region'; fillInf(); setInf(inf);
+});
+$('font').addEventListener('click', () => { const on = document.body.classList.toggle('big'); LS.set('epidata_big', on); if (map) setTimeout(() => map.invalidateSize(), 50); });
+start();
+</script>
+</body>
+</html>
