@@ -87,7 +87,7 @@
 
 <div class="hero"><div class="wrap">
   <div>
-    <div class="tag">Проект акселератора ULSU.Tech, HealthNet</div>
+    <div class="tag">Открытый проект, 2026</div>
     <h1>Карта ОРВИ и гриппа <span>Ульяновской области</span></h1>
     <p class="lead">EpiData показывает по районам области, насколько сейчас много ОРВИ и гриппа, что будет в ближайшие 1-2 недели и что делать. Только официальные данные и обезличенные данные медицинских организаций.</p>
     <a class="btn" href="index.html">Открыть карту</a><a class="btn ghost" href="#contact">Стать партнёром</a>
@@ -213,7 +213,7 @@
 </div></section>
 
 <footer><div class="wrap">
-  <div>EpiData, 2026. Проект акселерационной программы ULSU.Tech, Ульяновский государственный университет.</div>
+  <div>EpiData, 2026.</div>
   <div>Карта строится по открытым официальным данным: ВОЗ FluNet и сводкам Управления Роспотребнадзора по Ульяновской области.</div>
 </div></footer>
 
@@ -226,9 +226,9 @@
       a.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("EpiData: пилот");
       n.textContent = CONTACT_EMAIL + (CONTACT_TELEGRAM ? ", Telegram " + CONTACT_TELEGRAM : "");
     } else {
-      a.href = "https://vk.ru/club222940458";
-      a.textContent = "Связаться через ULSU.Tech";
-      n.textContent = "Контакты команды можно получить у организаторов акселератора ULSU.Tech.";
+      a.removeAttribute("href");
+      a.textContent = "Контакты скоро появятся";
+      n.textContent = "";
     }
   })();
 </script>

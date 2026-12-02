@@ -172,8 +172,9 @@ async function load() {
   return true;
 }
 function initMap() {
-  map = L.map('map', { zoomControl: true }).setView([54.0, 48.3], 8);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, attribution: '&copy; участники OpenStreetMap' }).addTo(map);
+  map = L.map('map', { zoomControl: true, attributionControl: false }).setView([54.0, 48.3], 8);
+  L.control.attribution({ prefix: false }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, границы районов &copy; участники OSM (ODbL)' }).addTo(map);
   layer = L.layerGroup().addTo(map);
   const V = { region: 'Область по районам', city: 'Ульяновск', russia: 'Россия' };
   $('views').innerHTML = Object.entries(V).map(([k, n]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${n}</button>`).join('');
